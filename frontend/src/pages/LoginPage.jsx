@@ -36,6 +36,37 @@ export default function LoginPage({ onLoginSuccess, onSwitchToRegister, initialI
     setError(null);
   };
 
+  const handleInstantDemo = async () => {
+    setError(null);
+    setIsSubmitting(true);
+    try {
+      const suffix = Math.random().toString(36).slice(2, 8);
+      const uname = `demo_${suffix}`;
+      const pwd = `LexDemo!${suffix}9`;
+      const apiBase = (import.meta.env.VITE_API_BASE_URL || 'https://lexextract-backend.onrender.com').replace(/\/+$/, '');
+      await fetch(`${apiBase}/api/v1/auth/register`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          username: uname,
+          email: `${uname}@example.com`,
+          password: pwd,
+          full_name: 'Portfolio Demo Reviewer',
+        }),
+      });
+      const result = await login(uname, pwd);
+      if (result.success && onLoginSuccess) {
+        onLoginSuccess();
+      } else if (!result.success) {
+        setError(result.error || 'Demo workspace creation failed.');
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Demo login failed.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   return (
     <div className="min-h-[80vh] flex items-center justify-center p-4">
       <div className="max-w-md w-full bg-white border border-line p-8 shadow-elevated space-y-6">
@@ -50,6 +81,16 @@ export default function LoginPage({ onLoginSuccess, onSwitchToRegister, initialI
             <p className="text-[12px] text-charcoal-muted">Legal Intelligence Workspace • Access Portal</p>
           </div>
         </div>
+
+        <button
+          type="button"
+          disabled={isSubmitting}
+          onClick={handleInstantDemo}
+          className="w-full py-2.5 px-4 bg-ivory border border-gold/50 hover:border-midnight text-midnight font-semibold text-[13px] transition-colors flex items-center justify-center space-x-2"
+        >
+          <span>Launch Sample Legal Workspace (Instant Demo)</span>
+          <ArrowRight className="w-4 h-4" />
+        </button>
 
         {/* Demo Credentials Quick-Fill Buttons (dev/demo opt-in only) */}
         {(import.meta.env.DEV || import.meta.env.VITE_ENABLE_DEMO_LOGIN === 'true') && (
