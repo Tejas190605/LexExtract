@@ -2,6 +2,21 @@
 
 Three-tier legal document intelligence platform built with **FastAPI**, **SQLAlchemy 2.0**, **PyMuPDF**, **spaCy + deterministic legal gazetteers**, and **React 18 + Tailwind CSS**. Performs transparent keyword extraction, legal NER, clause & obligation detection, contract comparison, PDF/JSON report generation, and role-based governance logging without relying on external paid LLM APIs.
 
+
+## Live Demo & Screenshots
+
+- **Live Application:** [https://tejas190605.github.io/LexExtract/](https://tejas190605.github.io/LexExtract/)
+- **Demo Access:** Self-registration / login with PDF upload, keyword extraction, and document comparison
+
+![LexExtract Desktop Overview](docs/screenshots/01-overview.png)
+
+<details>
+<summary>Mobile Responsive View</summary>
+
+![LexExtract Mobile View](docs/screenshots/02-mobile-view.png)
+
+</details>
+
 ## Key Capabilities
 
 - **Validated PDF & DOCX Ingestion**: Enforces extension, MIME type, magic-byte header signatures (`%PDF-`, `PK\x03\x04`), 10 MB size ceiling, SHA-256 hashing, and `os.path.commonpath` storage isolation.
