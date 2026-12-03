@@ -249,13 +249,26 @@ def test_evaluation_api_rbac_run_protection(client):
     - USER role is rejected with HTTP 403 Forbidden.
     - ANALYST and ADMIN roles are authorized.
     """
+    from app.core.database import SessionLocal
+    from app.models.user import User
+
+    db = SessionLocal()
+    try:
+        regular_user = db.query(User).filter(User.role == "USER", User.is_active == True).first()
+        admin_user = db.query(User).filter(User.role == "ADMIN", User.is_active == True).first()
+        assert regular_user is not None and admin_user is not None
+        regular_id = str(regular_user.id)
+        admin_id = str(admin_user.id)
+    finally:
+        db.close()
+
     # 1. USER role -> 403 Forbidden
-    user_token = create_access_token({"sub": "2", "role": "USER"})
+    user_token = create_access_token({"sub": regular_id, "role": "USER"})
     res = client.post("/api/v1/evaluation/run", headers={"Authorization": f"Bearer {user_token}"})
     assert res.status_code == 403
 
     # 2. ADMIN role -> Allowed (200 OK)
-    admin_token = create_access_token({"sub": "1", "role": "ADMIN"})
+    admin_token = create_access_token({"sub": admin_id, "role": "ADMIN"})
     res_admin = client.post("/api/v1/evaluation/run", headers={"Authorization": f"Bearer {admin_token}"})
     assert res_admin.status_code == 200
     data = res_admin.json()
