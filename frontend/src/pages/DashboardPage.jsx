@@ -350,7 +350,7 @@ export default function DashboardPage({
               const clauses = docClausesMap[doc.id] || [];
               const attentionCount = clauses.filter(c => 
                 c.status === 'Found' && 
-                ['Indemnification', 'Liability', 'Non-Compete / Restriction'].includes(c.clause_type)
+                ['Indemnification', 'Liability', 'Non-Compete / Restriction', 'Arbitration / Dispute Resolution'].includes(c.clause_type)
               ).length;
 
               return (

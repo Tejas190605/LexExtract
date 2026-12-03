@@ -50,7 +50,7 @@ def process_uploaded_document(
     file_size = len(file_bytes)
 
     # 1. Validation
-    is_valid, error_msg, file_type = validate_file(filename, content_type, file_size)
+    is_valid, error_msg, file_type = validate_file(filename, content_type, file_size, file_bytes=file_bytes)
     if not is_valid:
         raise ValueError(error_msg)
 

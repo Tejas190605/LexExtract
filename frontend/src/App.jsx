@@ -174,6 +174,7 @@ function AppContent() {
             onNavigateToViewer={handleNavigateToViewer}
             onNavigateToResults={handleNavigateToResults}
             onNavigateToHistory={handleNavigateToHistory}
+            onNavigate={(p) => setCurrentPage(p)}
           />
         );
       case 'new_analysis':

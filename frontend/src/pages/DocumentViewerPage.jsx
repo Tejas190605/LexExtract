@@ -724,7 +724,7 @@ export default function DocumentViewerPage({
                     {clauses.filter(c => c.status === 'Found').map((clause, idx) => (
                       <div
                         key={idx}
-                        onClick={() => handleJumpToSource(clause.relevant_text, clause.page_number)}
+                        onClick={() => handleJumpToSource(clause.relevant_text, clause.source_page ?? clause.page_number)}
                         className="p-3 bg-ivory border border-line hover:border-midnight cursor-pointer transition-colors space-y-1"
                       >
                         <div className="flex items-center justify-between">
@@ -749,7 +749,7 @@ export default function DocumentViewerPage({
                     {obligations.map((ob, idx) => (
                       <div
                         key={idx}
-                        onClick={() => handleJumpToSource(ob.obligation_text, ob.page_number)}
+                        onClick={() => handleJumpToSource(ob.obligation || ob.obligation_text || ob.source_sentence, ob.source_page ?? ob.page_number)}
                         className="p-3 bg-ivory border border-line hover:border-midnight cursor-pointer transition-colors space-y-1"
                       >
                         <div className="flex items-center justify-between text-[12px]">
@@ -761,7 +761,7 @@ export default function DocumentViewerPage({
                           </span>
                         </div>
                         <p className="text-charcoal-body text-[12px] line-clamp-2 leading-relaxed">
-                          {ob.obligation_text}
+                          {ob.obligation || ob.obligation_text || ob.source_sentence}
                         </p>
                       </div>
                     ))}
@@ -780,7 +780,7 @@ export default function DocumentViewerPage({
                           {facts.money.map((m, idx) => (
                             <button
                               key={idx}
-                              onClick={() => handleJumpToSource(m.value, m.page_number)}
+                              onClick={() => handleJumpToSource(m.value, m.source_page ?? m.page_number)}
                               className="px-2.5 py-1 bg-ivory border border-line hover:border-midnight text-[13px] font-bold text-crimson transition-colors"
                             >
                               {m.value}
@@ -799,7 +799,7 @@ export default function DocumentViewerPage({
                           {facts.dates.map((d, idx) => (
                             <button
                               key={idx}
-                              onClick={() => handleJumpToSource(d.value, d.page_number)}
+                              onClick={() => handleJumpToSource(d.value, d.source_page ?? d.page_number)}
                               className="px-2.5 py-1 bg-ivory border border-line hover:border-midnight text-[13px] font-medium text-midnight transition-colors"
                             >
                               {d.value}
@@ -817,10 +817,10 @@ export default function DocumentViewerPage({
                     {entities.slice(0, 35).map((ent, idx) => (
                       <button
                         key={idx}
-                        onClick={() => handleJumpToSource(ent.entity_text || ent.normalized_text, ent.page_number)}
+                        onClick={() => handleJumpToSource(ent.text || ent.entity_text || ent.normalized_text, ent.page_number)}
                         className="px-2.5 py-1 bg-ivory border border-line hover:border-midnight text-[12px] text-charcoal transition-colors"
                       >
-                        <span className="font-medium">{ent.entity_text || ent.normalized_text}</span>
+                        <span className="font-medium">{ent.text || ent.entity_text || ent.normalized_text}</span>
                         {ent.entity_type && (
                           <span className="ml-1 text-[10px] text-charcoal-muted">
                             ({ent.entity_type})

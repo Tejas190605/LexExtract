@@ -21,10 +21,12 @@ ALLOWED_MIME_TYPES = {
 def validate_file(
     filename: Optional[str],
     content_type: Optional[str],
-    file_size: int
+    file_size: int,
+    file_bytes: Optional[bytes] = None,
 ) -> Tuple[bool, Optional[str], Optional[str]]:
     """
-    Validates an uploaded file by extension, MIME type, emptiness, and file size limit.
+    Validates an uploaded file by extension, MIME type, emptiness, file size limit,
+    and optional magic-byte header signature.
     Returns: (is_valid, error_message, normalized_file_type)
     """
     if not filename:
@@ -61,5 +63,11 @@ def validate_file(
                 f"Unsupported content type ({content_type}). Only PDF and DOCX documents are accepted.",
                 None,
             )
+
+    if file_bytes is not None:
+        if normalized_type == "pdf" and not file_bytes.lstrip().startswith(b"%PDF-"):
+            return False, "Invalid or corrupt PDF file header.", None
+        if normalized_type == "docx" and not file_bytes.startswith(b"PK\x03\x04"):
+            return False, "Invalid or corrupt DOCX archive header.", None
 
     return True, None, normalized_type

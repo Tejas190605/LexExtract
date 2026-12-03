@@ -51,39 +51,41 @@ export default function LoginPage({ onLoginSuccess, onSwitchToRegister, initialI
           </div>
         </div>
 
-        {/* Demo Credentials Quick-Fill Buttons */}
-        <div className="p-3.5 bg-ivory border border-line text-[12px] space-y-2">
-          <div className="font-semibold text-midnight flex items-center space-x-1.5">
-            <KeyRound className="w-3.5 h-3.5 text-gold-dark" />
-            <span>Select Demo Workspace Account:</span>
+        {/* Demo Credentials Quick-Fill Buttons (dev/demo opt-in only) */}
+        {(import.meta.env.DEV || import.meta.env.VITE_ENABLE_DEMO_LOGIN === 'true') && (
+          <div className="p-3.5 bg-ivory border border-line text-[12px] space-y-2">
+            <div className="font-semibold text-midnight flex items-center space-x-1.5">
+              <KeyRound className="w-3.5 h-3.5 text-gold-dark" />
+              <span>Select Demo Workspace Account:</span>
+            </div>
+            <div className="grid grid-cols-3 gap-2">
+              <button
+                type="button"
+                onClick={() => handleFillDemo('demo@lexextract.local', 'User@Lex2026!')}
+                className="p-2 bg-white border border-line hover:border-midnight text-center transition-colors shadow-2xs"
+              >
+                <span className="block font-semibold text-midnight text-[12px]">Lawyer</span>
+                <span className="text-[10px] text-charcoal-muted font-mono">USER</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleFillDemo('analyst@lexextract.local', 'Analyst@Lex2026!')}
+                className="p-2 bg-white border border-line hover:border-midnight text-center transition-colors shadow-2xs"
+              >
+                <span className="block font-semibold text-midnight text-[12px]">Analyst</span>
+                <span className="text-[10px] text-gold-dark font-mono">ANALYST</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleFillDemo('admin@lexextract.local', 'Admin@Lex2026!')}
+                className="p-2 bg-white border border-line hover:border-midnight text-center transition-colors shadow-2xs"
+              >
+                <span className="block font-semibold text-midnight text-[12px]">Admin</span>
+                <span className="text-[10px] text-crimson font-mono">ADMIN</span>
+              </button>
+            </div>
           </div>
-          <div className="grid grid-cols-3 gap-2">
-            <button
-              type="button"
-              onClick={() => handleFillDemo('demo@lexextract.local', 'User@Lex2026!')}
-              className="p-2 bg-white border border-line hover:border-midnight text-center transition-colors shadow-2xs"
-            >
-              <span className="block font-semibold text-midnight text-[12px]">Lawyer</span>
-              <span className="text-[10px] text-charcoal-muted font-mono">USER</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => handleFillDemo('analyst@lexextract.local', 'Analyst@Lex2026!')}
-              className="p-2 bg-white border border-line hover:border-midnight text-center transition-colors shadow-2xs"
-            >
-              <span className="block font-semibold text-midnight text-[12px]">Analyst</span>
-              <span className="text-[10px] text-gold-dark font-mono">ANALYST</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => handleFillDemo('admin@lexextract.local', 'Admin@Lex2026!')}
-              className="p-2 bg-white border border-line hover:border-midnight text-center transition-colors shadow-2xs"
-            >
-              <span className="block font-semibold text-midnight text-[12px]">Admin</span>
-              <span className="text-[10px] text-crimson font-mono">ADMIN</span>
-            </button>
-          </div>
-        </div>
+        )}
 
         {/* Form */}
         <form onSubmit={handleSubmit} className="space-y-4">

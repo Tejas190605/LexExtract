@@ -14,12 +14,13 @@ async def lifespan(app: FastAPI):
     """
     # Initialize database tables
     init_db()
-    try:
-        from scripts.init_db import seed_database
-        seed_database()
-    except Exception as exc:
-        import logging
-        logging.getLogger(__name__).warning(f"Startup database seed skipped/failed: {exc}")
+    if settings.ENVIRONMENT.strip().lower() != "production":
+        try:
+            from scripts.init_db import seed_database
+            seed_database()
+        except Exception as exc:
+            import logging
+            logging.getLogger(__name__).warning(f"Startup database seed skipped/failed: {exc}")
     yield
 
 

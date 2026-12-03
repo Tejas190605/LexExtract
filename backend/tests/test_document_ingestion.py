@@ -261,3 +261,33 @@ def test_nonexistent_document_text_returns_404(client):
     response = client.get("/api/v1/documents/999999/text")
     assert response.status_code == 404
     assert response.json()["detail"] == "Document not found"
+
+
+def test_file_validator_magic_byte_rejection():
+    """Verify spoofed headers are rejected by magic-byte inspection."""
+    valid_pdf, msg_pdf, _ = validate_file("spoof.pdf", "application/pdf", 32, file_bytes=b"NOT_A_PDF_STREAM")
+    assert not valid_pdf and "corrupt" in msg_pdf.lower()
+
+    valid_docx, msg_docx, _ = validate_file(
+        "spoof.docx",
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        32,
+        file_bytes=b"NOT_A_ZIP_ARCHIVE",
+    )
+    assert not valid_docx and "corrupt" in msg_docx.lower()
+
+
+def test_file_storage_commonpath_blocks_traversal():
+    """Verify get_stored_file_path rejects directory-escape filenames."""
+    from app.services.file_storage import get_stored_file_path
+
+    with pytest.raises(ValueError, match="traversal"):
+        get_stored_file_path("../outside.pdf")
+
+
+def test_production_rejects_default_secret_key():
+    """Verify Settings refuses to boot in production with default dev SECRET_KEY."""
+    from app.core.config import Settings
+
+    with pytest.raises(ValueError, match="SECRET_KEY"):
+        Settings(ENVIRONMENT="production")

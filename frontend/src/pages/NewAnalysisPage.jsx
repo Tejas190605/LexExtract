@@ -27,7 +27,7 @@ export default function NewAnalysisPage({ onNavigateToResults, onNavigateToViewe
 
   const fileInputRef = useRef(null);
 
-  const MAX_FILE_SIZE = 25 * 1024 * 1024; // 25 MB
+  const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10 MB
 
   const validateFile = (selectedFile) => {
     if (!selectedFile) return false;
@@ -37,7 +37,7 @@ export default function NewAnalysisPage({ onNavigateToResults, onNavigateToViewe
       return false;
     }
     if (selectedFile.size > MAX_FILE_SIZE) {
-      setErrorMessage('File is too large. Maximum supported document size is 25 MB.');
+      setErrorMessage('File is too large. Maximum supported document size is 10 MB.');
       return false;
     }
     setErrorMessage(null);
@@ -235,7 +235,7 @@ export default function NewAnalysisPage({ onNavigateToResults, onNavigateToViewe
             <div className="mt-5 pt-4 border-t border-line/60 inline-flex items-center space-x-4 text-[12px] text-charcoal-muted">
               <span>PDF or DOCX</span>
               <span>•</span>
-              <span>Maximum 25 MB</span>
+              <span>Maximum 10 MB</span>
               <span>•</span>
               <span>Text &amp; contract extraction</span>
             </div>

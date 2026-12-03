@@ -1,4 +1,5 @@
 import os
+import re
 import json
 import logging
 from typing import List
@@ -26,6 +27,7 @@ from app.schemas.insights import (
 from app.models.analysis import AnalysisRun
 from app.services.clause_obligation_service import search_document_text, compare_two_documents
 from app.services.document_processing_service import process_uploaded_document
+from app.services.file_storage import get_stored_file_path
 from app.services.audit_service import AuditService
 
 logger = logging.getLogger(__name__)
@@ -120,7 +122,7 @@ async def upload_document(
         )
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Document processing failed: {exc}"
+            detail="Document processing failed due to an internal error."
         )
 
 
@@ -341,7 +343,7 @@ def get_document_file(
 
     check_document_access(doc, current_user, db, ip_address=ip)
 
-    file_path = os.path.join(settings.UPLOAD_DIR, doc.stored_filename)
+    file_path = get_stored_file_path(doc.stored_filename)
     if not os.path.exists(file_path):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Stored document file not found on disk")
 
@@ -357,12 +359,13 @@ def get_document_file(
     )
 
     media_type = "application/pdf" if doc.file_type.lower() == "pdf" else "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-    content_disposition = f"{'attachment' if download else 'inline'}; filename=\"{doc.filename}\""
+    safe_filename = re.sub(r'[^A-Za-z0-9._ -]', '_', os.path.basename(doc.filename)).strip() or f"document_{doc.id}.{doc.file_type.lower()}"
+    content_disposition = f"{'attachment' if download else 'inline'}; filename=\"{safe_filename}\""
 
     return FileResponse(
         path=file_path,
         media_type=media_type,
-        filename=doc.filename,
+        filename=safe_filename,
         headers={"Content-Disposition": content_disposition}
     )
 

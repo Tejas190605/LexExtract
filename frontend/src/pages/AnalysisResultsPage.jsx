@@ -130,24 +130,24 @@ export default function AnalysisResultsPage({
     const partyEntities = entities.filter(e => 
       ['PARTY', 'PERSON', 'ORG', 'ORGANIZATION', 'LEGAL_ROLE'].includes((e.entity_type || '').toUpperCase())
     );
-    const partyA = partyEntities[0]?.normalized_text || partyEntities[0]?.entity_text || 'Disclosing Party / Employer';
-    const partyB = partyEntities[1]?.normalized_text || partyEntities[1]?.entity_text || 'Receiving Party / Employee';
+    const partyA = partyEntities[0]?.normalized_text || partyEntities[0]?.text || partyEntities[0]?.entity_text || 'Not detected';
+    const partyB = partyEntities[1]?.normalized_text || partyEntities[1]?.text || partyEntities[1]?.entity_text || 'Not detected';
 
     // 3. Extract Dates
-    const effectiveDate = facts.dates?.[0]?.value || 'Upon Execution';
-    const expirationDate = facts.dates?.[1]?.value || 'Subject to Term';
+    const effectiveDate = facts.dates?.[0]?.value || 'Not detected';
+    const expirationDate = facts.dates?.[1]?.value || 'Not detected';
 
     // 4. Extract Financial Commitments
     const financialValues = facts.money?.map(m => m.value) || [];
 
     // 5. Notice Period / Deadlines
-    const noticeDeadline = facts.deadlines?.[0]?.value || '30 calendar days';
+    const noticeDeadline = facts.deadlines?.[0]?.value || 'Not specified';
 
     // 6. Governing Law
     const lawEntity = entities.find(e => 
       ['ACT', 'STATUTE', 'LAW', 'JURISDICTION'].includes((e.entity_type || '').toUpperCase())
     );
-    const jurisdiction = lawEntity?.normalized_text || 'Applicable State Laws';
+    const jurisdiction = lawEntity?.normalized_text || lawEntity?.text || 'Not specified';
 
     return {
       classification,
@@ -616,7 +616,7 @@ export default function AnalysisResultsPage({
 
                 <div className="pt-2 flex justify-end">
                   <button
-                    onClick={() => handleViewInDocument(item.clause?.relevant_text || item.title, item.clause?.page_number)}
+                    onClick={() => handleViewInDocument(item.clause?.relevant_text || item.title, item.clause?.source_page ?? item.clause?.page_number)}
                     className="inline-flex items-center space-x-1.5 text-[12px] font-semibold text-crimson hover:underline"
                   >
                     <span>View Clause</span>
@@ -679,7 +679,7 @@ export default function AnalysisResultsPage({
 
                   <div className="flex items-center space-x-3 shrink-0 ml-4">
                     <span className="text-[11px] text-charcoal-muted font-medium">
-                      Page {clause.page_number || 1}
+                      Page {clause.source_page ?? clause.page_number ?? 1}
                     </span>
                     {isExpanded ? (
                       <ChevronUp className="w-4 h-4 text-charcoal-muted" />
@@ -703,7 +703,7 @@ export default function AnalysisResultsPage({
 
                     <div className="p-3 bg-white border border-line space-y-1">
                       <span className="text-[10px] uppercase font-mono text-charcoal-muted block">
-                        Source Text Excerpt (Page {clause.page_number || 1})
+                        Source Text Excerpt (Page {clause.source_page ?? clause.page_number ?? 1})
                       </span>
                       <p className="font-serif text-[13px] text-charcoal leading-relaxed select-text italic">
                         "{clause.relevant_text}"
@@ -712,7 +712,7 @@ export default function AnalysisResultsPage({
 
                     <div className="flex justify-end pt-1">
                       <button
-                        onClick={() => handleViewInDocument(clause.relevant_text, clause.page_number)}
+                        onClick={() => handleViewInDocument(clause.relevant_text, clause.source_page ?? clause.page_number)}
                         className="btn-secondary py-1.5 px-3 text-[12px]"
                       >
                         <Eye className="w-3.5 h-3.5 text-midnight" />
@@ -749,15 +749,15 @@ export default function AnalysisResultsPage({
                     {ob.responsible_party || 'Contractual Party'}
                   </span>
                   <span className="text-[11px] font-mono text-charcoal-muted">
-                    Page {ob.page_number || 1}
+                    Page {ob.source_page ?? ob.page_number ?? 1}
                   </span>
                 </div>
                 <p className="text-[13px] text-charcoal-body leading-relaxed">
-                  {ob.obligation_text}
+                  {ob.obligation || ob.obligation_text || ob.source_sentence}
                 </p>
                 <div className="flex justify-end pt-1">
                   <button
-                    onClick={() => handleViewInDocument(ob.obligation_text, ob.page_number)}
+                    onClick={() => handleViewInDocument(ob.obligation || ob.obligation_text || ob.source_sentence, ob.source_page ?? ob.page_number)}
                     className="text-[11px] text-crimson font-semibold hover:underline flex items-center space-x-1"
                   >
                     <span>Source Passage →</span>

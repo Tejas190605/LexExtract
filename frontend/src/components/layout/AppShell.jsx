@@ -41,7 +41,7 @@ export default function AppShell({
             LexExtract Legal Intelligence Workspace • Automated Information Extraction
           </div>
           <div className="text-[11px] text-charcoal-subtle">
-            Confidential attorney-client workflow • ISO/IEC compliant local session boundary
+            Automated legal text extraction aid • Not legal advice — verify all clauses against source text
           </div>
         </footer>
       </div>

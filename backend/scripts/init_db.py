@@ -87,32 +87,30 @@ def seed_database():
                     db.commit()
                 print(f"--> User already exists: {account['username']} (ID: {existing_user.id}). Skipping.")
 
-        # 2. Check sample document for demo user
+        # 2. Seed a real sample contract on disk for the demo user when available
         demo_user = db.query(User).filter(User.email == "demo@lexextract.local").first()
-        if demo_user:
-            sample_filename = "sample_commercial_lease.pdf"
+        repo_root = os.path.dirname(backend_dir)
+        sample_contract_path = os.path.join(repo_root, "sample_documents", "sample_contract.pdf")
+        if demo_user and os.path.exists(sample_contract_path):
+            sample_filename = "sample_contract.pdf"
             doc = db.query(Document).filter(
                 Document.user_id == demo_user.id,
                 Document.filename == sample_filename
             ).first()
 
             if not doc:
-                print(f"--> Seeding sample document metadata ({sample_filename})...")
-                doc = Document(
-                    user_id=demo_user.id,
-                    owner_id=demo_user.id,
+                from app.services.document_processing_service import process_uploaded_document
+
+                print(f"--> Seeding real sample document ({sample_filename})...")
+                with open(sample_contract_path, "rb") as f:
+                    sample_bytes = f.read()
+                doc, _ = process_uploaded_document(
                     filename=sample_filename,
-                    stored_filename="doc_seed_sample_lease.pdf",
-                    file_type="pdf",
-                    file_size=1048576,
-                    file_hash="e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-                    page_count=5,
-                    word_count=2450,
-                    status="uploaded",
+                    content_type="application/pdf",
+                    file_bytes=sample_bytes,
+                    db=db,
+                    user_id=demo_user.id,
                 )
-                db.add(doc)
-                db.commit()
-                db.refresh(doc)
                 print(f"--> Sample document created with ID: {doc.id}")
             else:
                 print(f"--> Sample document already exists (ID: {doc.id}). Skipping document seed.")

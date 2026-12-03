@@ -1,7 +1,9 @@
 import os
 from typing import List, Union, Any
-from pydantic import field_validator
+from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+_DEFAULT_DEV_SECRET_KEY = "lexextract-academic-secret-key-change-in-production-2026"
 
 
 class Settings(BaseSettings):
@@ -13,7 +15,7 @@ class Settings(BaseSettings):
     DEBUG: bool = True
 
     # Security & Cryptographic Configuration (Phase 6)
-    SECRET_KEY: str = "lexextract-academic-secret-key-change-in-production-2026"
+    SECRET_KEY: str = _DEFAULT_DEV_SECRET_KEY
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60
     ALGORITHM: str = "HS256"
 
@@ -62,6 +64,15 @@ class Settings(BaseSettings):
         elif isinstance(v, list):
             return v
         return []
+
+    @model_validator(mode="after")
+    def validate_production_security(self) -> "Settings":
+        if self.ENVIRONMENT.strip().lower() == "production":
+            if self.SECRET_KEY == _DEFAULT_DEV_SECRET_KEY or len(self.SECRET_KEY) < 32:
+                raise ValueError(
+                    "Production deployment requires a non-default SECRET_KEY of at least 32 characters."
+                )
+        return self
 
     model_config = SettingsConfigDict(
         env_file=".env",
