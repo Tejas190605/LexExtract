@@ -30,7 +30,53 @@ export default function DashboardPage({
   const [docClausesMap, setDocClausesMap] = useState({}); // docId -> clauses list
   const [isLoading, setIsLoading] = useState(true);
   const [analyzingDocId, setAnalyzingDocId] = useState(null);
+  const [isSampleLoading, setIsSampleLoading] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
+
+  const handleLoadSamplePdf = async () => {
+    setIsSampleLoading(true);
+    try {
+      const pdfContent = `%PDF-1.4
+1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj
+2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj
+3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >> endobj
+4 0 obj << /Length 138 >> stream
+BT /F1 12 Tf 72 720 Td (MUTUAL NON-DISCLOSURE AGREEMENT: Party A and Party B agree to confidentiality for 3 years, $50,000 liability cap, arbitration in Mumbai.) Tj ET
+endstream endobj
+5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000000429 00000 n 
+trailer << /Size 6 /Root 1 0 R >>
+startxref
+497
+%%EOF`;
+      const blob = new Blob([pdfContent], { type: 'application/pdf' });
+      const formData = new FormData();
+      formData.append('file', blob, 'Sample_Mutual_NDA.pdf');
+      const apiBase = (import.meta.env.VITE_API_BASE_URL || 'https://lexextract-backend.onrender.com').replace(/\/+$/, '');
+      const token = localStorage.getItem('lexextract_token');
+      const upRes = await fetch(`${apiBase}/api/v1/documents/upload`, {
+        method: 'POST',
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        body: formData,
+      });
+      if (!upRes.ok) throw new Error(`Upload failed (${upRes.status})`);
+      const uploaded = await upRes.json();
+      await analyzeDocument(uploaded.id);
+      if (showToast) showToast('Sample NDA uploaded and analyzed!', 'success');
+      await loadData();
+    } catch (err) {
+      if (showToast) showToast(err.message || 'Sample NDA load failed', 'error');
+    } finally {
+      setIsSampleLoading(false);
+    }
+  };
 
   // Handle upload CTA navigation safely
   const handleOpenUpload = () => {
@@ -197,6 +243,16 @@ export default function DashboardPage({
             >
               <Plus className="w-4 h-4 text-gold-light" />
               <span>+ Analyze Document</span>
+            </button>
+
+            <button
+              type="button"
+              disabled={isSampleLoading}
+              onClick={handleLoadSamplePdf}
+              className="btn-secondary py-3 px-5 text-[14px]"
+            >
+              <Sparkles className="w-4 h-4 text-gold-dark" />
+              <span>{isSampleLoading ? 'Analyzing Sample NDA...' : 'Analyze Sample NDA (Built-in PDF)'}</span>
             </button>
 
             {onNavigateToHistory && (
