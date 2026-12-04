@@ -10,6 +10,8 @@ Three-tier legal document intelligence platform built with **FastAPI**, **SQLAlc
 
 ![LexExtract Desktop Overview](docs/screenshots/01-overview.png)
 
+![LexExtract Legal Scenario & Contract Comparison](docs/screenshots/03-document-comparison.png)
+
 <details>
 <summary>Mobile Responsive View</summary>
 
