@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { listDocuments, listDocumentAnalyses, getDocumentClauses, analyzeDocument } from '../services/api';
 import { useToast } from '../context/ToastContext';
+import { LEGAL_SCENARIOS, COMPARISON_PAIRS, buildSyntheticPdfBlob } from '../data/demoLibrary';
 
 export default function DashboardPage({ 
   onNavigateToIntake, 
@@ -32,33 +33,17 @@ export default function DashboardPage({
   const [analyzingDocId, setAnalyzingDocId] = useState(null);
   const [isSampleLoading, setIsSampleLoading] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
+  const [scenarioCat, setScenarioCat] = useState('ALL');
+  const [selectedScenarioId, setSelectedScenarioId] = useState('LX-01');
+  const [selectedPairIdx, setSelectedPairIdx] = useState(0);
 
-  const handleLoadSamplePdf = async () => {
+  const handleLoadSamplePdf = async (scenarioObj = null) => {
     setIsSampleLoading(true);
     try {
-      const pdfContent = `%PDF-1.4
-1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj
-2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj
-3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >> endobj
-4 0 obj << /Length 138 >> stream
-BT /F1 12 Tf 72 720 Td (MUTUAL NON-DISCLOSURE AGREEMENT: Party A and Party B agree to confidentiality for 3 years, $50,000 liability cap, arbitration in Mumbai.) Tj ET
-endstream endobj
-5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj
-xref
-0 6
-0000000000 65535 f 
-0000000009 00000 n 
-0000000058 00000 n 
-0000000115 00000 n 
-0000000241 00000 n 
-0000000429 00000 n 
-trailer << /Size 6 /Root 1 0 R >>
-startxref
-497
-%%EOF`;
-      const blob = new Blob([pdfContent], { type: 'application/pdf' });
+      const target = scenarioObj || LEGAL_SCENARIOS[0];
+      const blob = buildSyntheticPdfBlob(target.text);
       const formData = new FormData();
-      formData.append('file', blob, 'Sample_Mutual_NDA.pdf');
+      formData.append('file', blob, target.filename || 'Sample_Mutual_NDA.pdf');
       const apiBase = (import.meta.env.VITE_API_BASE_URL || 'https://lexextract-backend.onrender.com').replace(/\/+$/, '');
       const token = localStorage.getItem('lexextract_token');
       const upRes = await fetch(`${apiBase}/api/v1/documents/upload`, {
@@ -69,10 +54,10 @@ startxref
       if (!upRes.ok) throw new Error(`Upload failed (${upRes.status})`);
       const uploaded = await upRes.json();
       await analyzeDocument(uploaded.id);
-      if (showToast) showToast('Sample NDA uploaded and analyzed!', 'success');
+      if (showToast) showToast(`${target.filename} uploaded and analyzed!`, 'success');
       await loadData();
     } catch (err) {
-      if (showToast) showToast(err.message || 'Sample NDA load failed', 'error');
+      if (showToast) showToast(err.message || 'Sample document load failed', 'error');
     } finally {
       setIsSampleLoading(false);
     }
@@ -248,7 +233,7 @@ startxref
             <button
               type="button"
               disabled={isSampleLoading}
-              onClick={handleLoadSamplePdf}
+              onClick={() => handleLoadSamplePdf()}
               className="btn-secondary py-3 px-5 text-[14px]"
             >
               <Sparkles className="w-4 h-4 text-gold-dark" />
@@ -327,6 +312,84 @@ startxref
             </span>
           </div>
         </div>
+      </section>
+
+      {/* 2B. 25-DOCUMENT LEGAL LIBRARY & 5-PAIR REDLINE COMPARISON */}
+      <section className="bg-white border border-line shadow-subtle p-6 space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-line pb-4">
+          <div>
+            <h2 className="text-lg font-bold text-midnight">Sample Legal Document Library ({LEGAL_SCENARIOS.length} Synthetic PDFs)</h2>
+            <p className="text-xs text-charcoal-muted">Select any scenario to generate a real PDF and run live NLP extraction, or compare contract pairs. Synthetic demonstrations only — not legal advice.</p>
+          </div>
+          <select
+            value={scenarioCat}
+            onChange={(e) => setScenarioCat(e.target.value)}
+            className="input-clean py-1.5 px-3 text-xs"
+          >
+            {['ALL', 'Confidentiality', 'Employment', 'Services', 'Technology', 'Commercial', 'Real Estate', 'Compliance', 'Amendments'].map((c) => (
+              <option key={c} value={c}>{c === 'ALL' ? 'All Categories (25)' : c}</option>
+            ))}
+          </select>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 max-h-60 overflow-y-auto pr-1">
+          {LEGAL_SCENARIOS.filter((s) => scenarioCat === 'ALL' || s.category === scenarioCat).map((sc) => (
+            <button
+              key={sc.id}
+              type="button"
+              onClick={() => setSelectedScenarioId(sc.id)}
+              className={`text-left p-3 border transition ${selectedScenarioId === sc.id ? 'border-midnight bg-ivory-subtle' : 'border-line hover:bg-ivory-subtle/50'}`}
+            >
+              <div className="flex items-center justify-between text-[11px]">
+                <span className="font-mono font-bold text-midnight">{sc.id}</span>
+                <span className="text-charcoal-muted">{sc.category}</span>
+              </div>
+              <div className="text-xs font-semibold text-midnight mt-1">{sc.title}</div>
+              <div className="text-[11px] text-charcoal-muted mt-0.5 line-clamp-2">{sc.text}</div>
+            </button>
+          ))}
+        </div>
+
+        {(() => {
+          const activeSc = LEGAL_SCENARIOS.find((s) => s.id === selectedScenarioId) || LEGAL_SCENARIOS[0];
+          const pair = COMPARISON_PAIRS[selectedPairIdx] || COMPARISON_PAIRS[0];
+          const docA = LEGAL_SCENARIOS.find((s) => s.id === pair.a) || LEGAL_SCENARIOS[0];
+          const docB = LEGAL_SCENARIOS.find((s) => s.id === pair.b) || LEGAL_SCENARIOS[1];
+          return (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 pt-2 border-t border-line">
+              <div className="p-4 bg-ivory-subtle border border-line space-y-2">
+                <div className="text-xs font-bold text-midnight">{activeSc.id}: {activeSc.title} ({activeSc.filename})</div>
+                <p className="text-xs text-charcoal-body">{activeSc.text}</p>
+                <button
+                  type="button"
+                  disabled={isSampleLoading}
+                  onClick={() => handleLoadSamplePdf(activeSc)}
+                  className="btn-primary py-2 px-4 text-xs"
+                >
+                  {isSampleLoading ? 'Uploading & Analyzing...' : `Analyze ${activeSc.filename} Live`}
+                </button>
+              </div>
+              <div className="p-4 bg-ivory-subtle border border-line space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-bold text-midnight">Contract Comparison (5 Pairs)</span>
+                  <select
+                    value={selectedPairIdx}
+                    onChange={(e) => setSelectedPairIdx(Number(e.target.value))}
+                    className="input-clean py-1 px-2 text-[11px]"
+                  >
+                    {COMPARISON_PAIRS.map((p, idx) => (
+                      <option key={p.label} value={idx}>{p.label}</option>
+                    ))}
+                  </select>
+                </div>
+                <div className="grid grid-cols-2 gap-2 text-[11px]">
+                  <div className="p-2 bg-white border border-line"><strong className="text-midnight">{docA.id}:</strong> {docA.text}</div>
+                  <div className="p-2 bg-white border border-line"><strong className="text-crimson">{docB.id}:</strong> {docB.text}</div>
+                </div>
+              </div>
+            </div>
+          );
+        })()}
       </section>
 
       {/* ============================================================== */}
